@@ -50,6 +50,7 @@ int main(void)
 	int i, j;
 	int k = 0;              /* число точек в ОДЗ или записанных строк */
 	int pos = 0;            /* позиция символа '*' на графике */
+	int zero_pos = -1;      /* позиция оси Y = 0 на графике */
 	int idx = -1;           /* индекс найденного элемента при поиске */
 	int show_tab = 0;       /* флаг вывода таблицы результатов */
 	int kol = 0;            /* количество подходящих целых чисел */
@@ -163,6 +164,10 @@ int main(void)
 			ymin = find_min(pf, pmas_x, pmas_y, n);
 			ymax = find_max(pf, pmas_x, pmas_y, n);
 
+			zero_pos = -1;
+			if (ymin <= 0.0 && ymax >= 0.0 && ymax - ymin >= EPS)
+				zero_pos = (int)((0.0 - ymin) / (ymax - ymin) * (WIDTH - 1));
+
 			printf("\nГрафик функции (ymin = %.3lf, ymax = %.3lf)\n", ymin, ymax);
 			for (i = 0; i < n; i++) {
 				printf("%8.3lf | ", pmas_x[i]);
@@ -173,9 +178,19 @@ int main(void)
 						pos = 0;
 					else
 						pos = (int)((pmas_y[i] - ymin) / (ymax - ymin) * (WIDTH - 1));
-					for (j = 0; j < pos; j++)
-						printf(" ");
-					printf("*\n");
+					for (j = 0; j < WIDTH; j++) {
+						if (j == pos)
+							printf("*");
+						else if (fabs(pmas_x[i]) < EPS && j == zero_pos)
+							printf("+");
+						else if (fabs(pmas_x[i]) < EPS)
+							printf("-");
+						else if (j == zero_pos)
+							printf("|");
+						else
+							printf(" ");
+					}
+					printf("\n");
 				}
 			}
 
@@ -529,7 +544,7 @@ int read_file_x(char *pfname, double *pmas_x, int max_n)
 	if (!pfile)
 		return -1;
 
-	while (n < max_n && fscanf(pfile, "%lf", &pmas_x[n]) != EOF)
+	while (n < max_n && fscanf(pfile, "%lf", &pmas_x[n]) == 1)
 		n++;
 
 	fclose(pfile);
